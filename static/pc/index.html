@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhoneLink Studio — 手机变电脑摄像头与麦克风</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="13" height="14" rx="2.5"/>
+            <path d="m15 10 6-3v10l-6-3"/>
+            <circle cx="8.5" cy="12" r="2.2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">PhoneLink Studio</div>
+          <div class="brand-sub">手机变电脑摄像头与麦克风</div>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <div id="pillPhone" class="pill off">
+          <span class="dot"></span>
+          <span id="pillPhoneText">未连接手机</span>
+        </div>
+        <div id="pillVcam" class="pill off">
+          <span class="dot"></span>
+          <span id="pillVcamText">虚拟摄像头未启动</span>
+        </div>
+        <div id="pillVaudio" class="pill off">
+          <span class="dot"></span>
+          <span id="pillVaudioText">虚拟麦克风未启动</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="disconnectPhoneBtn" class="btn ghost sm hidden">断开手机</button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="workspace">
+      <!-- Left: Preview & Telemetry -->
+      <section class="stage-col">
+        <div class="stage-card">
+          <div id="stageViewport" class="stage-viewport">
+            <canvas id="previewCanvas" width="1280" height="720"></canvas>
+            <div id="stageStandby" class="stage-standby">
+              <div class="standby-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="6" y="2.5" width="12" height="19" rx="2.5"/>
+                  <path d="M9.5 6.5h5"/>
+                  <circle cx="12" cy="17.5" r="0.8" fill="currentColor"/>
+                </svg>
+              </div>
+              <div id="standbyTitle" class="standby-title">等待手机扫码连接</div>
+              <div id="standbySub" class="standby-sub">使用手机浏览器扫描右侧二维码，无需安装 App</div>
+            </div>
+            <div id="recBadge" class="rec-badge hidden"><span class="rec-dot"></span>REC <span id="recTime">00:00</span></div>
+          </div>
+
+          <!-- Transform & Capture Toolbar -->
+          <div class="toolbar">
+            <div class="tool-group">
+              <button id="rotateLeftBtn" class="btn icon-label" title="逆时针旋转 90°">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                <span>左旋</span>
+              </button>
+              <button id="rotateRightBtn" class="btn icon-label" title="顺时针旋转 90°">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span>右旋</span>
+              </button>
+              <button id="mirrorBtn" class="btn icon-label" title="水平镜像">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><path d="m7 8-4 4 4 4V8Z"/><path d="m17 8 4 4-4 4V8Z"/></svg>
+                <span>镜像</span>
+              </button>
+              <button id="flipVBtn" class="btn icon-label" title="垂直翻转">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18"/><path d="m8 7 4-4 4 4H8Z"/><path d="m8 17 4 4 4-4H8Z"/></svg>
+                <span>翻转</span>
+              </button>
+              <button id="fitModeBtn" class="btn icon-label" title="切换完整显示/铺满裁剪">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10v6H7z"/></svg>
+                <span id="fitModeLabel">完整显示</span>
+              </button>
+              <button id="preset60Btn" class="btn icon-label" title="一键切换到 1080p 60帧超清流畅模式">
+                <span>⚡ 1080p60</span>
+              </button>
+              <button id="presetUltraBtn" class="btn icon-label" title="一键切换到 2K 超清模式（推荐 USB 或 Wi-Fi 6）">
+                <span>💎 2K超清</span>
+              </button>
+            </div>
+            <div class="tool-group">
+              <button id="snapshotBtn" class="btn icon-label" title="保存当前画面截图">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span>截图</span>
+              </button>
+              <button id="recordBtn" class="btn icon-label" title="录制当前预览为 WebM 视频">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>
+                <span id="recordBtnLabel">录制</span>
+              </button>
+              <button id="fullscreenBtn" class="btn icon-label" title="全屏预览">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Native System Input Readiness Strip -->
+        <div class="native-strip">
+          <div id="nativeCamCard" class="native-card">
+            <div class="native-head">
+              <span class="native-title">原生视频输入（QQ / 微信 / 飞书）</span>
+              <span id="nativeCamBadge" class="badge off">未就绪</span>
+            </div>
+            <div id="nativeCamDesc" class="native-desc">检测 OBS Virtual Camera 注册状态...</div>
+            <div class="native-actions">
+              <button id="testCamPatternBtn" class="btn xs primary">持续彩条测试</button>
+              <a class="btn xs ghost" href="/static/camtest.html" target="_blank" style="text-decoration:none">浏览器直测</a>
+              <button id="switchPortraitBtn" class="btn xs ghost hidden">切为竖屏 720×1280</button>
+              <button id="openWinCamBtn" class="btn xs ghost">Windows 相机设置</button>
+            </div>
+          </div>
+
+          <div id="nativeMicCard" class="native-card">
+            <div class="native-head">
+              <span class="native-title">原生麦克风输入（QQ / 微信 / 飞书）</span>
+              <span id="nativeMicBadge" class="badge off">待检测</span>
+            </div>
+            <div id="nativeMicDesc" class="native-desc">检测真实音频回环驱动...</div>
+            <div class="native-actions">
+                <button id="verifyLoopbackBtn" class="btn xs primary">检测真实回环</button>
+                <button id="openVbCableBtn" class="btn xs ghost">安装 VB-Cable</button>
+                <button id="openWinSoundBtn" class="btn xs ghost">声音设置</button>
+                <button id="openMmsysSideBtn" class="btn xs ghost">经典面板</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="defaultAudioWarn" class="warn-banner danger-banner hidden">
+          <span id="defaultAudioWarnText">检测到系统默认扬声器或麦克风配置异常。</span>
+          <div class="btn-row">
+            <button id="openMmsysBtn" class="btn xs primary">经典声音面板</button>
+            <button id="openWinSoundWarnBtn" class="btn xs ghost">声音设置</button>
+          </div>
+        </div>
+
+        <div id="highBitrateWarn" class="warn-banner hidden">
+          <span>检测到当前视频码率较高（可能导致卡顿和音频延迟）。建议一键切换为 720p + 自动画质。</span>
+          <button id="fixBitrateBtn" class="btn xs primary">一键优化</button>
+        </div>
+
+        <!-- Telemetry Strip -->
+        <div class="metrics-row">
+          <div class="metric-card">
+            <span class="metric-label">画面分辨率</span>
+            <span id="mRes" class="metric-val">-- × --</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">接收帧率</span>
+            <span id="mFps" class="metric-val">0 fps</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">往返延迟</span>
+            <span id="mRtt" class="metric-val">-- ms</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">视频 / 音频码率</span>
+            <span id="mBitrate" class="metric-val">0 / 0 kbps</span>
+          </div>
+          <div class="metric-card meter-card">
+            <div class="meter-head">
+              <span class="metric-label">麦克风电平</span>
+              <span id="mAudioDb" class="metric-sub">-∞ dB</span>
+            </div>
+            <div class="meter-track"><div id="mAudioFill" class="meter-fill"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Sidebar Controls -->
+      <aside class="side-col">
+        <nav class="tabs tabs-5" role="tablist">
+          <button class="tab active" data-tab="connect">连接</button>
+          <button class="tab" data-tab="effects">美颜/背景</button>
+          <button class="tab" data-tab="devices">虚拟设备</button>
+          <button class="tab" data-tab="remote">远控</button>
+          <button class="tab" data-tab="diag">日志</button>
+        </nav>
+
+        <div class="tab-panels">
+          <!-- TAB: Connect -->
+          <div id="tab-connect" class="panel active">
+            <div class="card">
+              <div class="card-title-row">
+                <h3>1. 选择电脑局域网地址</h3>
+                <button id="refreshNetBtn" class="btn ghost xs">刷新</button>
+              </div>
+              <select id="ipSelect" class="input"></select>
+              <div class="hint-text">若电脑开启了代理/VPN，请务必选择 WLAN / 以太网局域网 IP（如 192.168.x.x）。</div>
+            </div>
+
+            <div class="card qr-card">
+              <div class="qr-frame">
+                <img id="qrImg" alt="手机扫码连接二维码" src="/api/qr.svg" />
+              </div>
+              <div class="pin-box">
+                <span class="pin-label">6 位配对码</span>
+                <span id="pinValue" class="pin-value">------</span>
+                <button id="refreshPinBtn" class="btn ghost xs">更换</button>
+              </div>
+              <div class="url-box">
+                <input id="phoneUrlInput" class="input mono" readonly />
+                <button id="copyUrlBtn" class="btn primary sm">复制链接</button>
+              </div>
+            </div>
+
+            <div class="card usb-card">
+              <div class="card-title-row">
+                <h3>USB 有线低延迟模式</h3>
+                <span id="usbBadge" class="badge off">未开启</span>
+              </div>
+              <div id="usbInfoText" class="hint-text" style="margin-top:0">正在检测 ADB 与 USB 共享网络...</div>
+              <div class="btn-row wrap" style="margin-top:8px">
+                <button id="usbEnableBtn" class="btn primary sm flex-1">开启安卓 USB 隧道</button>
+                <button id="usbOpenPhoneBtn" class="btn ghost sm">手机端打开</button>
+                <button id="usbDisableBtn" class="btn ghost sm hidden">关闭</button>
+              </div>
+              <div id="usbUrlRow" class="url-box hidden" style="margin-top:8px">
+                <input id="usbUrlInput" class="input mono" readonly />
+                <button id="copyUsbUrlBtn" class="btn ghost sm">复制</button>
+              </div>
+              <div class="hint-text">
+                • <strong>安卓手机</strong>：插数据线 + 开启「USB 调试」→ 点上方按钮即可 <strong>~2–5ms</strong> 极速直连并边充边用。<br/>
+                • <strong>iPhone / 免 ADB</strong>：插数据线并开启「个人热点 / USB 网络共享」，点顶部「刷新」选择 USB 网卡即可。
+              </div>
+            </div>
+
+            <div class="card tips-card">
+              <h3>连接说明</h3>
+              <ol class="steps-list">
+                <li>手机与电脑连在<strong>同一 Wi-Fi</strong>，用手机扫码打开。</li>
+                <li>首次提示「连接不是私密连接」属正常（本地自签名 HTTPS）：点<strong>高级 → 继续前往</strong>（iOS 点显示详细信息 → 访问此网站）。</li>
+                <li>点击手机端「开始连接并授权」，允许摄像头与麦克风权限。</li>
+                <li>若手机无法打开页面，请确认防火墙允许专用网络，或右键以管理员运行 <code>setup_firewall.bat</code>。</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- TAB: Beauty & Virtual Background -->
+          <div id="tab-effects" class="panel">
+            <div class="card">
+              <div class="card-title-row">
+                <h3>美颜滤镜</h3>
+                <label class="check-label">
+                  <input id="beautyEnableCheck" type="checkbox" />
+                  <span>开启</span>
+                </label>
+              </div>
+              <div class="preset-grid-4" id="beautyPresetRow">
+                <button class="btn xs ghost" data-preset="off">关闭</button>
+                <button class="btn xs ghost" data-preset="natural">自然</button>
+                <button class="btn xs ghost" data-preset="fresh">清新</button>
+                <button class="btn xs ghost" data-preset="bright">明亮</button>
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>磨皮</span><span id="fxSmoothVal">38</span></div>
+                <input id="fxSmoothSlider" type="range" min="0" max="100" value="38" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>美白</span><span id="fxWhitenVal">18</span></div>
+                <input id="fxWhitenSlider" type="range" min="0" max="100" value="18" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>红润</span><span id="fxRosyVal">14</span></div>
+                <input id="fxRosySlider" type="range" min="0" max="100" value="14" />
+              </div>
+              <div class="row-2" style="margin-top:8px">
+                <div class="slider-row" style="margin-top:0">
+                  <div class="slider-head"><span>亮度</span><span id="fxBrightVal">0</span></div>
+                  <input id="fxBrightSlider" type="range" min="-40" max="40" value="0" />
+                </div>
+                <div class="slider-row" style="margin-top:0">
+                  <div class="slider-head"><span>对比度</span><span id="fxContrastVal">0</span></div>
+                  <input id="fxContrastSlider" type="range" min="-30" max="30" value="0" />
+                </div>
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>清晰锐化</span><span id="fxSharpenVal">20</span></div>
+                <input id="fxSharpenSlider" type="range" min="0" max="100" value="20" />
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title-row">
+                <h3>虚拟背景</h3>
+                <span id="aiSegBadge" class="badge off">检测中</span>
+              </div>
+              <div class="preset-grid-4" id="bgModeRow">
+                <button class="btn xs ghost" data-mode="none">原图</button>
+                <button class="btn xs ghost" data-mode="blur">虚化</button>
+                <button class="btn xs ghost" data-mode="color">纯色</button>
+                <button class="btn xs ghost" data-mode="preset">内置图</button>
+              </div>
+
+              <div id="bgBlurCtrl" class="slider-row hidden">
+                <div class="slider-head"><span>虚化强度</span><span id="fxBlurVal">31</span></div>
+                <input id="fxBlurSlider" type="range" min="9" max="65" step="2" value="31" />
+              </div>
+
+              <div id="bgColorCtrl" class="hidden" style="margin-top:10px">
+                <div class="swatch-row">
+                  <button class="swatch" data-color="#16324f" style="background:#16324f" title="会议深蓝"></button>
+                  <button class="swatch" data-color="#2f3640" style="background:#2f3640" title="商务灰"></button>
+                  <button class="swatch" data-color="#00b140" style="background:#00b140" title="绿幕"></button>
+                  <button class="swatch" data-color="#e8dfd3" style="background:#e8dfd3" title="暖米白"></button>
+                  <input id="bgColorPicker" type="color" value="#16324f" class="color-picker" />
+                </div>
+              </div>
+
+              <div id="bgPresetCtrl" class="bg-thumb-grid hidden">
+                <button class="bg-thumb" data-preset-bg="studio_dark">
+                  <img src="/api/effects/bg/preset/studio_dark" alt="极简科技" />
+                  <span>极简科技</span>
+                </button>
+                <button class="bg-thumb" data-preset-bg="soft_office">
+                  <img src="/api/effects/bg/preset/soft_office" alt="柔光书房" />
+                  <span>柔光书房</span>
+                </button>
+                <button class="bg-thumb" data-preset-bg="warm_bokeh">
+                  <img src="/api/effects/bg/preset/warm_bokeh" alt="暖色虚焦" />
+                  <span>暖色虚焦</span>
+                </button>
+              </div>
+
+              <div style="margin-top:10px">
+                <div class="btn-row">
+                  <label class="btn ghost sm flex-1" style="cursor:pointer">
+                    <span>上传自定义背景图</span>
+                    <input id="bgUploadInput" type="file" accept="image/*" hidden />
+                  </label>
+                </div>
+                <div id="customBgGrid" class="bg-thumb-grid" style="margin-top:8px"></div>
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head"><span>抠像边缘羽化</span><span id="fxEdgeVal">7</span></div>
+                <input id="fxEdgeSlider" type="range" min="1" max="15" value="7" />
+              </div>
+              <div class="inline-actions">
+                <label class="check-label">
+                  <input id="previewProcessedCheck" type="checkbox" checked />
+                  <span>预览显示美颜/背景效果</span>
+                </label>
+                <span id="fxProcMs" class="hint-inline">0 ms</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: Virtual Devices -->
+          <div id="tab-devices" class="panel">
+            <!-- Virtual Camera -->
+            <div class="card">
+              <div class="card-title-row">
+                <h3>虚拟摄像头（视频输出）</h3>
+                <span id="vcamBadge" class="badge off">未运行</span>
+              </div>
+              <div class="form-grid">
+                <label class="field">
+                  <span>驱动后端</span>
+                  <select id="vcamBackendSelect" class="input"></select>
+                </label>
+                <div class="row-2">
+                  <label class="field">
+                    <span>输出分辨率</span>
+                    <select id="vcamResSelect" class="input">
+                      <option value="640x480">640 × 480（标清横屏）</option>
+                      <option value="1280x720" selected>1280 × 720（推荐横屏）</option>
+                      <option value="1920x1080">1920 × 1080（高清横屏）</option>
+                      <option value="2560x1440">2560 × 1440（2K 超清横屏）</option>
+                      <option value="720x1280">720 × 1280（竖屏 9:16）</option>
+                      <option value="1080x1920">1080 × 1920（竖屏高清）</option>
+                      <option value="1440x2560">1440 × 2560（2K 竖屏）</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>帧率</span>
+                    <select id="vcamFpsSelect" class="input">
+                      <option value="15">15 fps</option>
+                      <option value="24">24 fps</option>
+                      <option value="30" selected>30 fps</option>
+                      <option value="60">60 fps (超流畅)</option>
+                      <option value="90">90 fps (高刷)</option>
+                      <option value="120">120 fps (极速)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div class="btn-row">
+                <button id="vcamToggleBtn" class="btn primary flex-1">启动虚拟摄像头</button>
+              </div>
+              <div id="vcamInfoText" class="hint-text">在微信 / 腾讯会议 / Zoom 视频设置中选择 <strong>OBS Virtual Camera</strong>。</div>
+            </div>
+
+            <!-- Virtual Microphone -->
+            <div class="card">
+              <div class="card-title-row">
+                <h3>虚拟麦克风（音频输出）</h3>
+                <span id="vaudioBadge" class="badge off">未运行</span>
+              </div>
+              <label class="field">
+                <span>目标虚拟音频播放设备</span>
+                <select id="vaudioDeviceSelect" class="input"></select>
+              </label>
+              <div class="btn-row wrap">
+                <button id="vaudioToggleBtn" class="btn primary flex-1">启动音频输出</button>
+                <button id="testToneBtn" class="btn ghost">测试提示音</button>
+                <button id="verifyLoopbackSideBtn" class="btn ghost">检测回环</button>
+              </div>
+              <div id="loopbackResultBox" class="loopback-box hidden"></div>
+
+              <div class="slider-row">
+                <div class="slider-head">
+                  <span>麦克风增益</span>
+                  <span id="gainVal">100%</span>
+                </div>
+                <input id="gainSlider" type="range" min="0" max="250" value="100" />
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head">
+                  <span>噪声门限</span>
+                  <span id="gateVal">关闭</span>
+                </div>
+                <input id="gateSlider" type="range" min="-60" max="-15" value="-60" />
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head">
+                  <span>抖动缓冲</span>
+                  <span id="jitterVal">80 ms</span>
+                </div>
+                <input id="jitterSlider" type="range" min="40" max="250" step="10" value="80" />
+              </div>
+
+              <div class="inline-actions">
+                <label class="check-label">
+                  <input id="muteOutCheck" type="checkbox" />
+                  <span>静音输出到电脑</span>
+                </label>
+                <button id="callPresetBtn" class="btn xs ghost">通话推荐参数</button>
+              </div>
+              <div id="audioBufStats" class="hint-text">缓冲 0ms</div>
+              <div class="hint-text">
+                <strong>QQ / 微信 / 飞书会议 3 项必选设置：</strong><br/>
+                • 摄像头选择：<code>OBS Virtual Camera</code><br/>
+                • 麦克风选择：<code>CABLE Output (VB-Audio Virtual Cable)</code>（当前默认麦克风：<span id="sysDefaultMic">--</span>）<br/>
+                • 扬声器选择：<code>扬声器 (Realtek(R) Audio)</code> 或耳机（切勿选 <code>CABLE Input</code>！）<br/>
+                • 关闭本网页不影响虚拟输入，最小化黑色运行窗口即可后台持续使用。
+              </div>
+            </div>
+
+            <!-- Local Monitor -->
+            <div class="card">
+              <div class="card-title-row">
+                <h3>本地监听（耳机调试）</h3>
+                <span id="monBadge" class="badge off">已关闭</span>
+              </div>
+              <label class="field">
+                <span>监听播放设备</span>
+                <select id="monDeviceSelect" class="input"></select>
+              </label>
+              <div class="slider-row">
+                <div class="slider-head">
+                  <span>监听音量</span>
+                  <span id="monGainVal">65%</span>
+                </div>
+                <input id="monGainSlider" type="range" min="0" max="150" value="65" />
+              </div>
+              <div class="btn-row">
+                <button id="monToggleBtn" class="btn ghost flex-1">开启本地监听（请戴耳机）</button>
+              </div>
+            </div>
+
+            <!-- Direct MJPEG Stream -->
+            <div class="card">
+              <h3>直连视频流（OBS / VLC / OpenCV）</h3>
+              <div class="url-box">
+                <input id="mjpegUrlInput" class="input mono" readonly />
+                <button id="copyMjpegBtn" class="btn ghost sm">复制</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: Remote Phone Control -->
+          <div id="tab-remote" class="panel">
+            <div id="remoteOfflineNote" class="card empty-note">
+              请先连接手机，连接后即可在此远程切换摄像头、分辨率、闪光灯、变焦与降噪选项。
+            </div>
+            <div id="remoteControls" class="card disabled-panel">
+              <h3>远程控制手机</h3>
+              <div class="btn-row wrap">
+                <button id="rmFlipCamBtn" class="btn ghost flex-1">切换前后摄</button>
+                <button id="rmVideoToggleBtn" class="btn primary flex-1">暂停摄像头</button>
+                <button id="rmAudioToggleBtn" class="btn primary flex-1">静音麦克风</button>
+              </div>
+
+              <label class="field">
+                <span>选择手机镜头</span>
+                <select id="rmCameraSelect" class="input"></select>
+              </label>
+
+              <div class="row-2">
+                <label class="field">
+                  <span>分辨率</span>
+                  <select id="rmResSelect" class="input">
+                    <option value="480p">480p 流畅</option>
+                    <option value="720p">720p 高清</option>
+                    <option value="1080p">1080p 超清</option>
+                    <option value="1440p">2K (1440p 极致)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>帧率</span>
+                  <select id="rmFpsSelect" class="input">
+                    <option value="15">15 fps</option>
+                    <option value="24">24 fps</option>
+                    <option value="30">30 fps</option>
+                    <option value="60">60 fps (超流畅)</option>
+                    <option value="90">90 fps (高刷)</option>
+                    <option value="120">120 fps (极速)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head">
+                  <span>JPEG 画质</span>
+                  <span id="rmQualityVal">78%</span>
+                </div>
+                <input id="rmQualitySlider" type="range" min="45" max="98" value="78" />
+              </div>
+              <div class="inline-actions">
+                <label class="check-label">
+                  <input id="rmAutoQualityCheck" type="checkbox" checked />
+                  <span>自动画质（防 Wi-Fi 卡顿推荐）</span>
+                </label>
+              </div>
+
+              <div id="rmTorchRow" class="inline-actions hidden">
+                <span>手机补光灯 / 闪光灯</span>
+                <button id="rmTorchBtn" class="btn ghost sm">开启补光灯</button>
+              </div>
+
+              <div id="rmZoomRow" class="slider-row hidden">
+                <div class="slider-head">
+                  <span>镜头变焦</span>
+                  <span id="rmZoomVal">1.0×</span>
+                </div>
+                <input id="rmZoomSlider" type="range" min="1" max="5" step="0.1" value="1" />
+              </div>
+
+              <div class="switch-stack">
+                <label class="check-label"><input id="rmAecCheck" type="checkbox" checked /><span>回声消除 (AEC)</span></label>
+                <label class="check-label"><input id="rmNsCheck" type="checkbox" checked /><span>降噪 (NS)</span></label>
+                <label class="check-label"><input id="rmAgcCheck" type="checkbox" checked /><span>自动增益 (AGC)</span></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: Diagnostics & Logs -->
+          <div id="tab-diag" class="panel">
+            <div class="card">
+              <h3>组件与驱动检测</h3>
+              <div id="diagDeps" class="diag-grid"></div>
+            </div>
+            <div class="card">
+              <h3>运行日志</h3>
+              <div id="logList" class="log-list"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

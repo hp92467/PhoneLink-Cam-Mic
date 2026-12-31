@@ -1,0 +1,29 @@
+# Virtual environment & Python cache
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Runtime state, private TLS keys & user files (NEVER commit)
+data/certs/
+data/config.json
+data/snapshots/
+data/backgrounds/
+data/models/
+data/*.log
+data/dbg_*.jpg
+data/debug_*.jpg
+
+# Third-party driver binaries (users fetch official VB-Cable via install_vbcable.bat)
+drivers/
+tools/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tmp

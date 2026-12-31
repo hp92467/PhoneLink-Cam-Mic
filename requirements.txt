@@ -1,0 +1,10 @@
+aiohttp>=3.9,<4
+cryptography>=42
+numpy>=1.26,<2
+Pillow>=10
+opencv-python-headless==4.10.0.84
+pyvirtualcam>=0.12
+sounddevice>=0.4.6
+qrcode>=7.4
+pystray>=0.19.5
+onnxruntime==1.21.1

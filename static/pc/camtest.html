@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>OBS Virtual Camera 测试页</title>
+  <style>
+    body { margin: 0; background: #0b1120; color: #f1f5f9; font-family: "Microsoft YaHei", sans-serif; padding: 24px; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    .row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    select, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; cursor: pointer; }
+    video { width: 100%; max-width: 960px; background: #000; border: 1px solid #334155; border-radius: 12px; display: block; }
+    pre { background: #0f172a; padding: 12px; border-radius: 10px; font-size: 12px; max-width: 960px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>OBS Virtual Camera 浏览器直测（验证系统级驱动）</h1>
+  <div class="row">
+    <select id="camSel"></select>
+    <button id="openBtn">打开选中摄像头</button>
+    <button id="barBtn">触发 6 秒动态彩条</button>
+  </div>
+  <video id="v" autoplay playsinline muted></video>
+  <pre id="log">正在检测...</pre>
+  <script>
+    const logEl = document.getElementById('log');
+    const sel = document.getElementById('camSel');
+    const v = document.getElementById('v');
+    let stream = null;
+    const log = (s) => { logEl.textContent += '\n' + s; };
+    async function init() {
+      logEl.textContent = '请求摄像头权限以枚举设备...';
+      try {
+        const tmp = await navigator.mediaDevices.getUserMedia({ video: true });
+        tmp.getTracks().forEach(t => t.stop());
+      } catch (e) { log('默认摄像头打开异常: ' + e.message); }
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+      sel.innerHTML = '';
+      devs.forEach((d, i) => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = `[${i}] ${d.label || d.deviceId}`;
+        if ((d.label || '').includes('OBS')) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      log('枚举到视频设备: ' + JSON.stringify(devs.map(d => d.label)));
+      if (sel.value) openCam();
+    }
+    async function openCam() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: { exact: sel.value }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
+        });
+        v.srcObject = stream;
+        await v.play();
+        const t = stream.getVideoTracks()[0];
+        log('已打开: ' + t.label + ' ' + JSON.stringify(t.getSettings()));
+      } catch (e) {
+        log('打开失败: ' + e.name + ' - ' + e.message);
+      }
+    }
+    document.getElementById('openBtn').onclick = openCam;
+    document.getElementById('barBtn').onclick = async () => {
+      const r = await fetch('/api/vcam', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({action:'test_pattern', seconds:30}) });
+      log('彩条测试: ' + JSON.stringify(await r.json()));
+    };
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080b12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PhoneLink 手机采集端</title>
+  <link rel="stylesheet" href="/static/phone.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Live Camera Viewfinder -->
+    <video id="preview" class="preview mirror" autoplay playsinline muted></video>
+    <div id="videoOffPlaceholder" class="video-off hidden">
+      <div class="video-off-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16.5 10.5V6.75a2.25 2.25 0 0 0-2.25-2.25H4.5a2.25 2.25 0 0 0-2.25 2.25v10.5a2.25 2.25 0 0 0 2.25 2.25h9.75a2.25 2.25 0 0 0 2.25-2.25V13.5l5.25 3.75V6.75l-5.25 3.75Z"/>
+          <path d="m2 2 20 20"/>
+        </svg>
+      </div>
+      <div class="video-off-title">摄像头已暂停</div>
+      <div class="video-off-sub">麦克风仍在后台独立传输（若已开启）</div>
+    </div>
+
+    <!-- Setup Screen Overlay -->
+    <div id="setupOverlay" class="setup-overlay">
+      <div class="setup-card">
+        <div class="brand-row">
+          <div class="brand-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="2.5" width="12" height="19" rx="2.5"/>
+              <circle cx="12" cy="17.5" r="0.8" fill="currentColor"/>
+              <path d="M9.5 6.5h5"/>
+            </svg>
+          </div>
+          <div>
+            <h1>PhoneLink 手机采集端</h1>
+            <p class="subtitle">将本机摄像头与麦克风无线传输到电脑</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="deviceNameInput">设备名称</label>
+          <input id="deviceNameInput" type="text" maxlength="40" placeholder="例如：我的手机" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label for="pinInput">6 位配对码（扫码会自动填入）</label>
+          <input id="pinInput" type="tel" inputmode="numeric" maxlength="6" placeholder="请输入电脑端 6 位数字" class="pin-input" autocomplete="one-time-code" />
+        </div>
+
+        <div class="toggle-grid">
+          <button type="button" id="initVideoToggle" class="chip-toggle active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m16 10 5-3v10l-5-3"/><rect x="3" y="6" width="13" height="12" rx="2"/></svg>
+            <span>启用摄像头</span>
+          </button>
+          <button type="button" id="initAudioToggle" class="chip-toggle active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
+            <span>启用麦克风</span>
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label>画质预设</label>
+          <div class="preset-row preset-row-4" id="initPresetRow">
+            <button type="button" data-res="480p" class="preset-btn">480p</button>
+            <button type="button" data-res="720p" class="preset-btn active">720p</button>
+            <button type="button" data-res="1080p" class="preset-btn">1080p</button>
+            <button type="button" data-res="1440p" class="preset-btn">2K</button>
+          </div>
+        </div>
+
+        <div id="setupError" class="setup-error hidden"></div>
+
+        <button type="button" id="connectBtn" class="primary-btn">
+          <span>开始连接并授权</span>
+        </button>
+
+        <div class="setup-footer">
+          <span>保持手机与电脑在同一 Wi-Fi</span>
+          <a href="/ca.crt" class="ca-link">下载本地 CA 证书</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Streaming Controls -->
+    <div id="liveHud" class="live-hud hidden">
+      <header class="top-bar">
+        <div class="status-pill" id="liveStatusPill">
+          <span class="dot live"></span>
+          <span id="liveStatusText">连接中...</span>
+        </div>
+        <div class="stats-pill" id="liveStatsText">-- fps · -- ms</div>
+        <div class="top-actions">
+          <button type="button" id="dimBtn" class="icon-btn" title="黑屏省电模式" aria-label="黑屏省电模式">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          </button>
+          <button type="button" id="settingsBtn" class="icon-btn" title="设置" aria-label="设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </button>
+          <button type="button" id="disconnectBtn" class="icon-btn danger" title="断开" aria-label="断开">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <footer class="bottom-area">
+        <div class="vu-wrap">
+          <span class="vu-label">MIC</span>
+          <div class="vu-track"><div id="vuFill" class="vu-fill"></div></div>
+        </div>
+        <div class="dock">
+          <button type="button" id="toggleAudioBtn" class="dock-btn active" aria-label="开关麦克风">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
+            <span>麦克风</span>
+          </button>
+          <button type="button" id="toggleVideoBtn" class="dock-btn active" aria-label="开关摄像头">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 10 5-3v10l-5-3"/><rect x="3" y="6" width="13" height="12" rx="2"/></svg>
+            <span>摄像头</span>
+          </button>
+          <button type="button" id="flipCamBtn" class="dock-btn" aria-label="切换前后摄">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>翻转</span>
+          </button>
+          <button type="button" id="torchBtn" class="dock-btn hidden" aria-label="闪光灯">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>补光灯</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Settings Bottom Sheet -->
+    <div id="settingsSheet" class="sheet-backdrop hidden">
+      <div class="sheet">
+        <div class="sheet-header">
+          <h2>采集与画面设置</h2>
+          <button type="button" id="closeSettingsBtn" class="icon-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <div class="form-group">
+            <label for="videoDeviceSelect">摄像头设备</label>
+            <select id="videoDeviceSelect"></select>
+          </div>
+          <div class="form-group">
+            <label for="audioDeviceSelect">麦克风设备</label>
+            <select id="audioDeviceSelect"></select>
+          </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label for="resSelect">分辨率</label>
+              <select id="resSelect">
+                <option value="480p">480p (854×480)</option>
+                <option value="720p" selected>720p (1280×720)</option>
+                <option value="1080p">1080p (1920×1080)</option>
+                <option value="1440p">2K (2560×1440 超清)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="fpsSelect">目标帧率</label>
+              <select id="fpsSelect">
+                <option value="15">15 fps</option>
+                <option value="24">24 fps</option>
+                <option value="30" selected>30 fps</option>
+                <option value="60">60 fps (超流畅)</option>
+                <option value="90">90 fps (高刷)</option>
+                <option value="120">120 fps (极速)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>JPEG 画质 <span id="qualityLabel" class="val-badge">78%</span></label>
+            <input id="qualityRange" type="range" min="45" max="98" value="78" />
+          </div>
+          <div id="zoomGroup" class="form-group hidden">
+            <label>变焦倍率 <span id="zoomLabel" class="val-badge">1.0×</span></label>
+            <input id="zoomRange" type="range" min="1" max="5" step="0.1" value="1" />
+          </div>
+          <div class="switch-list">
+            <label class="switch-item"><span>自动画质（推荐，防卡顿）</span><input id="autoQualityToggle" type="checkbox" checked /></label>
+            <label class="switch-item"><span>本机预览镜像</span><input id="mirrorToggle" type="checkbox" checked /></label>
+            <label class="switch-item"><span>保持屏幕常亮 (Wake Lock)</span><input id="wakeLockToggle" type="checkbox" checked /></label>
+            <label class="switch-item"><span>回声消除 (AEC)</span><input id="aecToggle" type="checkbox" checked /></label>
+            <label class="switch-item"><span>降噪 (NS)</span><input id="nsToggle" type="checkbox" checked /></label>
+            <label class="switch-item"><span>自动增益 (AGC)</span><input id="agcToggle" type="checkbox" checked /></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OLED Blackout Dim Screen -->
+    <div id="dimOverlay" class="dim-overlay hidden">
+      <div class="dim-hint">
+        <span class="dot live"></span>
+        <span>正在后台传输 · 轻触屏幕唤醒画面</span>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script src="/static/phone.js"></script>
+</body>
+</html>
